@@ -283,7 +283,7 @@ export class WeaponMasteryHeroic extends WeaponMasteryBase {
                result.formula = attackerMastery.system.pDmgFormula;
                result.digest.push(game.i18n.format("FADE.Chat.rollMods.masterySecDmg"));
             }
-         } else {
+         } else if (weapon.isBreathWeapon !== true) {
             // Call the protected method to handle unskilled use.
             result = this.#applyUnskilledDamageMod(result, formula);
          }

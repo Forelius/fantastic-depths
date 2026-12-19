@@ -113,9 +113,10 @@ export class DamageRollChatBuilder extends ChatBuilder {
          }
 
          if (rolling === true) {
-            // Roll the damage and wait for the result
-            const roll = new Roll(damageRoll.damageFormula);
-            await roll.evaluate(); // Wait for the roll result
+            const formula = dialogResp?.formula?.length > 0 ? dialogResp.formula : damageRoll.damageFormula;
+            const rollContext = { ...damagerItem.getRollData(), ...dialogResp || {} };
+            const roll = new Roll(formula, rollContext);
+            await roll.evaluate();
             const damage = Math.max(roll.total, 0);
             const attackName = damagerItem.knownName;
             const descData = {

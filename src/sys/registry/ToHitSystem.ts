@@ -117,12 +117,12 @@ abstract class ToHitSystemBase implements ToHitInterface {
       let result = null;
       this.acAbbr = this.isAAC ? game.i18n.localize("FADE.Armor.abbrAAC") : game.i18n.localize("FADE.Armor.abbr");
 
-      if (roll) {
-         await attackingActor.update({ "system.combat.attacks": attackingActor.system.combat.attacks + 1 });
-         if (weapon.system.attacks !== undefined) {
-            await weapon.update({ "system.attacks.used": weapon.system.attacks.used + 1 });
-         }
+      const autoResolveBreath = weapon.isBreathWeapon === true;
+      if (roll || autoResolveBreath) {
+         await this.#recordAttackUsage(attackingActor, weapon);
+      }
 
+      if (roll) {
          const attackerWeaponType = weapon.type === "weapon" && weapon.system.weaponType ? weapon.system.weaponType : "monster";
          // Some weapons, like siege weapons with a crew, have their own thac0.
          const thac0 = weapon.system?.siege?.thac0 > 0 ? weapon.system.siege.thac0 : attackingActor.system.thac0.value;
@@ -199,7 +199,7 @@ abstract class ToHitSystemBase implements ToHitInterface {
             result.targetResults.push(targetResult);
          }
       }
-      else if (weapon.isBreathWeapon === true || (weapon.system.damageType === "breath" && String(weapon.system.breath ?? "").trim().length > 0)) {
+      else if (autoResolveBreath) {
          // Always hits, but saving throw (use the item's save, e.g. gorgon petrify vs paralysis)
          result = {
             savingThrow: weapon.system.savingThrow,
@@ -218,6 +218,19 @@ abstract class ToHitSystemBase implements ToHitInterface {
       }
 
       return result;
+   }
+
+   /**
+    * Increment actor combat attacks and weapon attacks.used when an attack is resolved.
+    * @param {any} attackingActor The attacking actor.
+    * @param {any} weapon The weapon (or attack-capable item) used.
+    * @private
+    */
+   async #recordAttackUsage(attackingActor, weapon) {
+      await attackingActor.update({ "system.combat.attacks": attackingActor.system.combat.attacks + 1 });
+      if (weapon.system.attacks !== undefined) {
+         await weapon.update({ "system.attacks.used": weapon.system.attacks.used + 1 });
+      }
    }
 
    /**

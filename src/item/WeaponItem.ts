@@ -104,8 +104,8 @@ export class WeaponItem extends GearItem {
          hasDamage = false;
       }
 
-      // Check weapon mastery
-      if (hasDamage && masterySystem) {
+      // Check weapon mastery (breath weapons are not subject to mastery)
+      if (hasDamage && masterySystem && attackType !== "breath") {
          const wmResult = masterySystem.getDamageMods(this, formula, targetWeaponType);
          // Only apply a mastery formula when it is non-empty; "" must not wipe the weapon formula.
          if (wmResult?.formula) {
@@ -228,5 +228,6 @@ export class WeaponItem extends GearItem {
       } else {
          this.system.damageLabel = this.system.damageRoll;
       }
+      this.system.damageLabel = Roll.replaceFormulaData(this.system.damageLabel, this.getRollData());
    }
 }
