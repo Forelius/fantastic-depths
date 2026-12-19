@@ -57,7 +57,7 @@ abstract class ToHitSystemBase implements ToHitInterface {
     *    target - This doesn't work when there are multiple targets.
     *    targetWeaponType - For weapon mastery system, the type of weapon the target is using (monster or handheld).
     *    attackRoll - In case the attack roll is not a straight 1d20.
-    * @returns
+    * @returns object { formula, digest }
     */
    getAttackRoll(actor, weapon, attackType, options = { mod: null, target: null, targetWeaponType: null, attackRoll: null, ammoItem: null }) {
       let formula = options.attackRoll ?? game.settings.get(game.system.id, "attackRollFormula");;
@@ -199,8 +199,8 @@ abstract class ToHitSystemBase implements ToHitInterface {
             result.targetResults.push(targetResult);
          }
       }
-      else if (weapon.system.breath?.length > 0 && weapon.system.savingThrow === "breath") {
-         // Always hits, but saving throw
+      else if (weapon.isBreathWeapon === true || (weapon.system.damageType === "breath" && String(weapon.system.breath ?? "").trim().length > 0)) {
+         // Always hits, but saving throw (use the item's save, e.g. gorgon petrify vs paralysis)
          result = {
             savingThrow: weapon.system.savingThrow,
             //message: "Saving throw required.",

@@ -48,7 +48,8 @@ export class AttackDialog {
          acc[item.value] = item.text; // Use the "id" as the key and "name" as the value
          return acc;
       }, {});
-      dialogData.attackType = dialogData.attackTypes.melee ? "melee" : "missile";
+      dialogData.attackType = dialogData.attackTypes.breath ? "breath"
+         : dialogData.attackTypes.melee ? "melee" : "missile";
       if (dialogData.attackTypes.missile && ["shoot", "throw"].includes(options?.dataset?.type)) {
          dialogData.attackType = "missile";
       }

@@ -17,6 +17,14 @@ export class WeaponItem extends GearItem {
    /** True when this ranged weapon is thrown / uses itself as ammo. */
    get canThrow(): boolean { return this.system.canRanged === true && this.getAmmoTypes().length === 0; }
 
+   /**
+    * Exhaled breath weapon: no to-hit, sheet click goes to the attack result card.
+    * Independent of savingThrow (gorgon petrify uses paralysis, not dragon breath).
+    */
+   get isBreathWeapon(): boolean {
+      return this.system.damageType === "breath" && String(this.system.breath ?? "").trim().length > 0;
+   }
+
    constructor(data, context) {
       super(data, context);
       this.attackRollService = new AttackRollService();
@@ -41,6 +49,18 @@ export class WeaponItem extends GearItem {
       super.prepareDerivedData();
       this._prepareModText();
       this._prepareDamageLabel();
+   }
+
+   /**
+    * Handle clickable rolls. Breath weapons skip the item-roll card and go to the attack result card.
+    * @param {any} dataset The data- tag values from the clicked element
+    */
+   async roll(dataset): Promise<void> {
+      if (this.isBreathWeapon) {
+         await this.rollAttack(dataset);
+         return;
+      }
+      await super.roll(dataset);
    }
 
    /**
@@ -149,9 +169,8 @@ export class WeaponItem extends GearItem {
     */
    getAttackTypes() {
       const result = [];
-      const isBreath = this.system.breath?.length > 0 && this.system.savingThrow === "breath";
 
-      if (isBreath) {
+      if (this.isBreathWeapon) {
          result.push({ text: game.i18n.localize("FADE.dialog.attackType.breath"), value: "breath" });
       } else {
          const masterySystem = game.fade.registry.getSystem("weaponMastery");

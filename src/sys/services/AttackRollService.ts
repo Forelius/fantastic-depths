@@ -97,53 +97,61 @@ export class AttackRollService {
          result.canAttack = false;
       }
       else if (attackerActor) {
-         result.ammoItem = this.getAmmoItem(item, attackerActor);
-         const targetTokens = Array.from(game.user.targets);
-         const targetToken: Token = targetTokens.length > 0 ? targetTokens[0] : null;
-
-         result.dialogResp = (await DialogFactory({ dialog: 'attack' }, attackerActor, {
-            dataset,
-            weapon: item,
-            targetToken,
-            ammoItem: result.ammoItem
-         }));
-         attackType = result.dialogResp?.attackType;
-         result.canAttack = result.dialogResp != null;
-         if (result.canAttack) {
-            // If not breath...
-            if (systemData.damageType !== "breath" && attackType !== "breath") {
-               const rollOptions = {
-                  mod: result.dialogResp.mod,
-                  target: targetToken?.actor,
-                  ammoItem: result.ammoItem,
-                  targetWeaponType: null,
-                  // This is the roll if no advantage or disadvantage. See below.
-                  attackRoll: result.dialogResp.attackRoll
-               };
-               if (result.dialogResp.targetWeaponType) {
-                  rollOptions.targetWeaponType = result.dialogResp.targetWeaponType;
-               }
-
-               // Handle advantage or disadvantage.
-               if (result.dialogResp.rollFormulaType === 'advantage') {
-                  rollOptions.attackRoll = `{${result.dialogResp.attackRoll},${result.dialogResp.attackRoll}}kh`;
-               } else if (result.dialogResp.rollFormulaType === 'disadvantage') {
-                  rollOptions.attackRoll = `{${result.dialogResp.attackRoll},${result.dialogResp.attackRoll}}kl`;
-               }
-
-               const attackRoll = game.fade.registry.getSystem('toHitSystem').getAttackRoll(attackerActor, item, attackType, rollOptions);
-               rollData = item.getRollData();
-               rollData.formula = attackRoll.formula;
-               result.digest = attackRoll.digest;
-            }
-         }
-
-         // Check if the attack type is a missile/ranged attack
-         if (result.canAttack && attackType === 'missile') {
-            result.ammoItem = await this.#missileAttack(item, attackerActor);
-            result.canAttack = result.ammoItem !== null && result.ammoItem !== undefined;
-         } else {
+         // Breath weapons: no attack dialog, no to-hit, no ammo; post the attack result card.
+         if (item.isBreathWeapon === true) {
+            result.dialogResp = { attackType: "breath" };
+            attackType = "breath";
+            result.canAttack = true;
             result.ammoItem = null;
+         } else {
+            result.ammoItem = this.getAmmoItem(item, attackerActor);
+            const targetTokens = Array.from(game.user.targets);
+            const targetToken: Token = targetTokens.length > 0 ? targetTokens[0] : null;
+
+            result.dialogResp = (await DialogFactory({ dialog: 'attack' }, attackerActor, {
+               dataset,
+               weapon: item,
+               targetToken,
+               ammoItem: result.ammoItem
+            }));
+            attackType = result.dialogResp?.attackType;
+            result.canAttack = result.dialogResp != null;
+            if (result.canAttack) {
+               // If not breath...
+               if (systemData.damageType !== "breath" && attackType !== "breath") {
+                  const rollOptions = {
+                     mod: result.dialogResp.mod,
+                     target: targetToken?.actor,
+                     ammoItem: result.ammoItem,
+                     targetWeaponType: null,
+                     // This is the roll if no advantage or disadvantage. See below.
+                     attackRoll: result.dialogResp.attackRoll
+                  };
+                  if (result.dialogResp.targetWeaponType) {
+                     rollOptions.targetWeaponType = result.dialogResp.targetWeaponType;
+                  }
+
+                  // Handle advantage or disadvantage.
+                  if (result.dialogResp.rollFormulaType === 'advantage') {
+                     rollOptions.attackRoll = `{${result.dialogResp.attackRoll},${result.dialogResp.attackRoll}}kh`;
+                  } else if (result.dialogResp.rollFormulaType === 'disadvantage') {
+                     rollOptions.attackRoll = `{${result.dialogResp.attackRoll},${result.dialogResp.attackRoll}}kl`;
+                  }
+
+                  const attackRoll = game.fade.registry.getSystem('toHitSystem').getAttackRoll(attackerActor, item, attackType, rollOptions);
+                  rollData = item.getRollData();
+                  rollData.formula = attackRoll.formula;
+                  result.digest = attackRoll.digest;
+               }
+            }
+
+            // Check if the attack type is a missile/ranged attack
+            if (result.canAttack && attackType === 'missile') {
+               result.ammoItem = await this.#missileAttack(item, attackerActor);
+               result.canAttack = result.ammoItem !== null && result.ammoItem !== undefined;
+            } else {
+               result.ammoItem = null;
+            }
          }
 
          // Perform the roll if there's ammo or if it's a melee attack
