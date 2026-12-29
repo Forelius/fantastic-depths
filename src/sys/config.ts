@@ -275,7 +275,7 @@ export const FADE = {
     */
    Movement: {
       defaultAction: "ground",
-      actions: ["ground", "fly", "swim", "burrow", "climb", "primary", "secondary"],
+      actions: ["ground", "fly", "water", "burrow", "climb", "primary", "secondary"],
       timescales: ["turn", "round", "day"],
       bands: ["slow", "normal", "sprint", "over"],
       bandColors: {
